@@ -13,14 +13,28 @@ import { RequestStatus, initialPage } from 'features/constants';
 import { isInvalidUserOrInstitution } from 'helpers';
 import { useProgramsAccess } from 'hooks';
 
+const EMPTY_SESSIONS = [];
+
 const ClassesPage = () => {
   const dispatch = useDispatch();
   const classes = useSelector((state) => state.classes.table);
   const institution = useSelector((state) => state.main.institution);
   const instructorUserName = useSelector((state) => state.main.username);
   const filters = useSelector((state) => state.classes.filters);
+  const sessions = useSelector((state) => state.common.allSessions?.data) || EMPTY_SESSIONS;
   const showSessionColumn = useProgramsAccess();
   const COLUMNS = useMemo(() => getColumns(showSessionColumn), [showSessionColumn]);
+
+  const tableData = useMemo(() => {
+    if (!showSessionColumn) { return classes.data; }
+
+    const sessionNames = new Map(sessions.map((session) => [session.id, session.name]));
+
+    return classes.data.map((classItem) => ({
+      ...classItem,
+      sessionName: sessionNames.get(classItem.offeringRunId) || null,
+    }));
+  }, [classes.data, sessions, showSessionColumn]);
 
   const [currentPage, setCurrentPage] = useState(initialPage);
 
@@ -58,7 +72,7 @@ const ClassesPage = () => {
           isLoading={isLoading}
           columns={COLUMNS}
           count={classes.count}
-          data={classes.data}
+          data={tableData}
           emptyText="No classes found."
           rowClassName="justify-content-center my-4 my-3 mx-0"
           colProps={{ xs: 12, className: 'px-4' }}

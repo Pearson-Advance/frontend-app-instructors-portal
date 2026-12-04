@@ -1,5 +1,5 @@
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
-import { getClassesByInstructor } from 'features/Common/data/api';
+import { getClassesByInstructor, getOfferingRuns, getOfferingRunDetail } from 'features/Common/data/api';
 import { defaultParamsService } from 'features/constants';
 
 jest.mock('@edx/frontend-platform/auth', () => ({
@@ -43,6 +43,30 @@ describe('Common api services', () => {
           ...defaultParamsService,
         },
       },
+    );
+  });
+
+  test('should call getOfferingRuns scoped to the institution without pagination', () => {
+    const httpClientMock = { get: jest.fn() };
+    getAuthenticatedHttpClient.mockReturnValue(httpClientMock);
+
+    getOfferingRuns(1, { name: 'fall' });
+
+    expect(httpClientMock.get).toHaveBeenCalledWith(
+      `${COURSE_OPERATIONS_API_V2}/offering-runs/`,
+      { params: { institution_id: 1, limit: false, name: 'fall' } },
+    );
+  });
+
+  test('should call getOfferingRunDetail with the session id and institution', () => {
+    const httpClientMock = { get: jest.fn() };
+    getAuthenticatedHttpClient.mockReturnValue(httpClientMock);
+
+    getOfferingRunDetail(1, 7);
+
+    expect(httpClientMock.get).toHaveBeenCalledWith(
+      `${COURSE_OPERATIONS_API_V2}/offering-runs/7/`,
+      { params: { institution_id: 1 } },
     );
   });
 });
