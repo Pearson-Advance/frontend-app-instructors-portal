@@ -241,6 +241,42 @@ describe('ClassesPage columns', () => {
   });
 });
 
+describe('ClassesPage columns - Enroll student', () => {
+  const getEnrollOption = (original) => {
+    const ActionColumn = () => columns[0].Cell({
+      row: {
+        values: {},
+        original: {
+          classId: 'class-1', className: 'Class 1', labSummaryTag: null, ...original,
+        },
+      },
+    });
+
+    renderWithProviders(<ActionColumn />, {
+      preloadedState: { instructor: { info: { hasEnrollmentPrivilege: true } } },
+      initialEntries: ['/classes'],
+    });
+
+    // eslint-disable-next-line global-require, import/no-dynamic-require
+    const mockActionsDropdown = require('features/Main/ActionsDropdown').default || require('features/Main/ActionsDropdown');
+    const { options } = mockActionsDropdown.mock.calls[mockActionsDropdown.mock.calls.length - 1][0];
+
+    return options.find((option) => option.label === 'Enroll student');
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('shows Enroll student for a class without session', () => {
+    expect(getEnrollOption({ offeringRunId: null }).visible).toBe(true);
+  });
+
+  test('hides Enroll student for a class that belongs to a session', () => {
+    expect(getEnrollOption({ offeringRunId: 7 }).visible).toBe(false);
+  });
+});
+
 describe('ClassesPage getColumns', () => {
   test('omits the Session column by default', () => {
     const result = getColumns();

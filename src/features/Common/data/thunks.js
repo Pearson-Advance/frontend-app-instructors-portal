@@ -7,9 +7,10 @@ import {
   updateAllClasses,
   updateAllCourses,
   updateRequestAllCoursesStatus,
+  updateAllSessions,
+  updateRequestAllSessionsStatus,
 } from 'features/Common/data/slice';
-import { getClassesByInstructor, getCoursesByInstructor } from 'features/Common/data/api';
-import { isOfferingsFlagEnabled, withMockSessionNames } from 'features/Common/data/mocks';
+import { getClassesByInstructor, getCoursesByInstructor, getOfferingRuns } from 'features/Common/data/api';
 
 import { RequestStatus } from 'features/constants';
 
@@ -23,7 +24,7 @@ import { RequestStatus } from 'features/constants';
  */
 
 function fetchAllClassesData(userName, options = {}) {
-  return async (dispatch, getState) => {
+  return async (dispatch) => {
     dispatch(updateRequestAllClassStatus(RequestStatus.LOADING));
 
     try {
@@ -32,11 +33,7 @@ function fetchAllClassesData(userName, options = {}) {
       );
       const sortedData = sortAlphabetically(response.data, 'className');
 
-      const institution = getState()?.main?.institution;
-      const isSessionsEnabled = isOfferingsFlagEnabled() && Boolean(institution?.hasOfferings);
-      const allClasses = isSessionsEnabled ? withMockSessionNames(sortedData) : sortedData;
-
-      dispatch(updateAllClasses(allClasses));
+      dispatch(updateAllClasses(sortedData));
       dispatch(updateRequestAllClassStatus(RequestStatus.SUCCESS));
     } catch (error) {
       dispatch(updateRequestAllClassStatus(RequestStatus.ERROR));
@@ -71,7 +68,31 @@ function fetchAllCourses(userName, options = {}) {
   };
 }
 
+/*
+ * Fetch all the sessions (Offering Runs) of an institution without pagination.
+ * Callers must only dispatch it when the Sessions feature is enabled (see `useProgramsAccess`).
+ *
+ * @param {number|string} institutionId - The institution the sessions belong to.
+ * @param {Object} [options={}] - Optional parameters.
+ */
+function fetchAllSessions(institutionId, options = {}) {
+  return async (dispatch) => {
+    dispatch(updateRequestAllSessionsStatus(RequestStatus.LOADING));
+
+    try {
+      const response = camelCaseObject(await getOfferingRuns(institutionId, options));
+      const sessions = Array.isArray(response.data) ? response.data : (response.data?.results || []);
+
+      dispatch(updateAllSessions(sortAlphabetically(sessions, 'name')));
+    } catch (error) {
+      dispatch(updateRequestAllSessionsStatus(RequestStatus.ERROR));
+      logError(error);
+    }
+  };
+}
+
 export {
   fetchAllClassesData,
   fetchAllCourses,
+  fetchAllSessions,
 };

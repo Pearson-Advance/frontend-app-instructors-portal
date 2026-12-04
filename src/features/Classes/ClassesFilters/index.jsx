@@ -4,10 +4,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Col, Form } from '@openedx/paragon';
 import { Select, Button } from 'react-paragon-topaz';
 
-import { fetchAllCourses, fetchAllClassesData } from 'features/Common/data';
+import { fetchAllCourses, fetchAllClassesData, fetchAllSessions } from 'features/Common/data';
 import { updateCurrentPage, updateFilters } from 'features/Classes/data/slice';
 import { getClasses } from 'features/Classes/data';
-import { getMockSessionOptions } from 'features/Common/data/mocks';
 
 import { RequestStatus, initialPage } from 'features/constants';
 import { isInvalidUserOrInstitution } from 'helpers';
@@ -20,9 +19,12 @@ const ClassesFilters = () => {
   const filters = useSelector((state) => state.classes.filters);
   const courses = useSelector((state) => state.common.allCourses);
   const classes = useSelector((state) => state.common.allClasses);
+  const sessions = useSelector((state) => state.common.allSessions) || { data: [], status: RequestStatus.INITIAL };
 
   const showSessionFilter = useProgramsAccess();
-  const sessionsOptions = showSessionFilter ? getMockSessionOptions() : [];
+  const sessionsOptions = showSessionFilter
+    ? sessions.data.map((session) => ({ label: session.name, value: session.id }))
+    : [];
 
   const coursesOptions = courses.data
     .map((course) => ({ label: course.masterCourseName, value: course.masterCourseName }));
@@ -31,6 +33,7 @@ const ClassesFilters = () => {
 
   const isCoursesLoading = courses.status === RequestStatus.LOADING;
   const isClassesLoading = classes.status === RequestStatus.LOADING;
+  const isSessionsLoading = sessions.status === RequestStatus.LOADING;
 
   const [courseSelected, setCourseSelected] = useState(
     coursesOptions?.find((courseElement) => courseElement.value === filters?.course_name)
@@ -41,7 +44,7 @@ const ClassesFilters = () => {
     || null,
   );
   const [sessionSelected, setSessionSelected] = useState(
-    sessionsOptions?.find((sessionElement) => sessionElement.value === filters?.session_name)
+    sessionsOptions?.find((sessionElement) => sessionElement.value === filters?.offering_run_id)
     || null,
   );
   const [classFilter, setClassFilter] = useState('');
@@ -70,7 +73,7 @@ const ClassesFilters = () => {
     const filtersParams = {
       class_id: classSelected?.value,
       course_name: courseSelected?.value,
-      session_name: sessionSelected?.value,
+      offering_run_id: sessionSelected?.value,
       institution_id: institution?.id,
       class_name: classFilter || '',
       start_date: startDate || null,
@@ -99,6 +102,12 @@ const ClassesFilters = () => {
     dispatch(fetchAllCourses(instructorUserName, { institution_id: institution?.id }));
     dispatch(fetchAllClassesData(instructorUserName, { institution_id: institution?.id }));
   }, [dispatch, instructorUserName, institution]);
+
+  useEffect(() => {
+    if (!showSessionFilter || isInvalidUserOrInstitution(instructorUserName, institution)) { return; }
+
+    dispatch(fetchAllSessions(institution?.id));
+  }, [dispatch, instructorUserName, institution, showSessionFilter]);
 
   return (
     <Form onSubmit={handleSelectFilters} className="w-100 px-4 d-flex flex-column align-items-center">
@@ -169,11 +178,13 @@ const ClassesFilters = () => {
           <Form.Group as={Col} className="px-0 w-100">
             <Select
               placeholder="Session"
-              name="session_name"
+              name="offering_run_id"
               className="mr-0 select"
               options={sessionsOptions}
               onChange={option => setSessionSelected(option)}
               value={sessionSelected}
+              isLoading={isSessionsLoading}
+              isDisabled={isSessionsLoading}
               isClearable
             />
           </Form.Group>

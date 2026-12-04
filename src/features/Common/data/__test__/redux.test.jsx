@@ -4,7 +4,7 @@ import { initializeMockApp } from '@edx/frontend-platform/testing';
 
 import { initializeStore } from 'store';
 import { executeThunk } from 'test-utils';
-import { fetchAllClassesData, fetchAllCourses } from 'features/Common/data';
+import { fetchAllClassesData, fetchAllCourses, fetchAllSessions } from 'features/Common/data';
 
 let axiosMock;
 let store;
@@ -124,6 +124,43 @@ describe('Common redux actions', () => {
 
       expect(store.getState().common.allCourses.data)
         .toEqual([]);
+    });
+  });
+
+  describe('Sessions', () => {
+    const sessionsApiUrl = `${process.env.COURSE_OPERATIONS_API_V2_BASE_URL}/offering-runs/`;
+
+    test('Should fetch the sessions of the institution sorted by name', async () => {
+      axiosMock.onGet(sessionsApiUrl).reply(200, [
+        { id: 2, name: 'Spring 2026 Session', offering_name: 'Offering' },
+        { id: 1, name: 'Fall 2025 Session', offering_name: 'Offering' },
+      ]);
+
+      await executeThunk(fetchAllSessions(1), store.dispatch, store.getState);
+
+      expect(axiosMock.history.get[0].params).toEqual({ institution_id: 1, limit: false });
+      expect(store.getState().common.allSessions.data).toEqual([
+        { id: 1, name: 'Fall 2025 Session', offeringName: 'Offering' },
+        { id: 2, name: 'Spring 2026 Session', offeringName: 'Offering' },
+      ]);
+      expect(store.getState().common.allSessions.status).toEqual('success');
+    });
+
+    test('Should support a paginated sessions response', async () => {
+      axiosMock.onGet(sessionsApiUrl).reply(200, { results: [{ id: 1, name: 'Fall 2025 Session' }] });
+
+      await executeThunk(fetchAllSessions(1), store.dispatch, store.getState);
+
+      expect(store.getState().common.allSessions.data).toEqual([{ id: 1, name: 'Fall 2025 Session' }]);
+    });
+
+    test('Should fail fetch sessions data', async () => {
+      axiosMock.onGet(sessionsApiUrl).reply(500);
+
+      await executeThunk(fetchAllSessions(1), store.dispatch, store.getState);
+
+      expect(store.getState().common.allSessions.data).toEqual([]);
+      expect(store.getState().common.allSessions.status).toEqual('error');
     });
   });
 });
