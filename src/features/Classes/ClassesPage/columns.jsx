@@ -26,6 +26,7 @@ const columns = [
         className,
         classId,
         labSummaryTag,
+        offeringRunId,
       } = row.original;
 
       const dispatch = useDispatch();
@@ -121,7 +122,8 @@ const columns = [
           handleClick: handleEnrollStudentModal,
           iconSrc: <i className="fa-solid fa-user-plus mr-2" />,
           label: 'Enroll student',
-          visible: hasEnrollmentPrivilege,
+          // Students of a session class are enrolled through the session, not the class.
+          visible: hasEnrollmentPrivilege && !offeringRunId,
         },
       ];
 

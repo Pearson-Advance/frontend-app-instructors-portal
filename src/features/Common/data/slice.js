@@ -13,6 +13,11 @@ const initialState = {
     status: RequestStatus.INITIAL,
     error: null,
   },
+  allSessions: {
+    data: [],
+    status: RequestStatus.INITIAL,
+    error: null,
+  },
 };
 
 export const commonSlice = createSlice({
@@ -33,6 +38,13 @@ export const commonSlice = createSlice({
       state.allCourses.data = payload;
       state.allCourses.status = RequestStatus.SUCCESS;
     },
+    updateRequestAllSessionsStatus: (state, { payload }) => {
+      state.allSessions.status = payload;
+    },
+    updateAllSessions: (state, { payload }) => {
+      state.allSessions.data = payload;
+      state.allSessions.status = RequestStatus.SUCCESS;
+    },
   },
 });
 
@@ -41,6 +53,8 @@ export const {
   updateAllClasses,
   updateRequestAllCoursesStatus,
   updateAllCourses,
+  updateRequestAllSessionsStatus,
+  updateAllSessions,
 } = commonSlice.actions;
 
 export const { reducer } = commonSlice;

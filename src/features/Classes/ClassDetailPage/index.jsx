@@ -22,6 +22,7 @@ import { fetchStudentsData } from 'features/Students/data';
 import { resetStudentsTable, updateCurrentPage } from 'features/Students/data/slice';
 import { updateActiveTab } from 'features/Main/data/slice';
 import { fetchAllClassesData } from 'features/Common/data';
+import { getOfferingRunDetail } from 'features/Common/data/api';
 
 import ActionsDropdown from 'features/Main/ActionsDropdown';
 import { getColumns } from 'features/Classes/ClassDetailPage/columns';
@@ -61,6 +62,7 @@ const ClassDetailPage = () => {
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
   const [isDownloadingGradebook, setIsDownloadingGradebook] = useState(false);
+  const [sessionName, setSessionName] = useState('');
 
   const isLoading = students.status === RequestStatus.LOADING;
   const className = (classInfo?.className || '');
@@ -97,6 +99,22 @@ const ClassDetailPage = () => {
     };
     dispatch(fetchAllClassesData(username, params));
   }, [username, classId, dispatch, institution]);
+
+  const offeringRunId = classInfo?.offeringRunId;
+
+  useEffect(() => {
+    setSessionName('');
+
+    if (!showSession || !offeringRunId || !institution?.id) { return () => {}; }
+
+    let isActive = true;
+
+    getOfferingRunDetail(institution.id, offeringRunId)
+      .then(({ data }) => { if (isActive) { setSessionName(data?.name || ''); } })
+      .catch(logError);
+
+    return () => { isActive = false; };
+  }, [showSession, offeringRunId, institution?.id]);
 
   const handlePagination = (targetPage) => {
     setCurrentPage(targetPage);
@@ -191,8 +209,8 @@ const ClassDetailPage = () => {
               </Button>
               <div>
                 <h3 className="h2 mb-0 course-title">Class details: {className}</h3>
-                {showSession && classInfo?.sessionName && (
-                  <span className="text-muted small">Session: {classInfo.sessionName}</span>
+                {showSession && sessionName && (
+                  <span className="text-muted small">Session: {sessionName}</span>
                 )}
               </div>
             </div>
@@ -208,7 +226,8 @@ const ClassDetailPage = () => {
           <InstructorCard />
           <div className="d-flex justify-content-end my-3 align-items-center ">
             {
-              hasEnrollmentPrivilege && (
+              // Students of a session class are enrolled through the session, not the class.
+              hasEnrollmentPrivilege && !offeringRunId && (
                 <Button
                   onClick={handleEnrollStudentModal}
                   className="text-decoration-none text-primary bg-white"
