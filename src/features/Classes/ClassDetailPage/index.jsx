@@ -217,6 +217,8 @@ const ClassDetailPage = () => {
             <Button
               as="a"
               href={classLink}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-decoration-none text-white button-view-class"
             >
               <i className="fa-solid fa-arrow-up-right-from-square mr-2 mb-1" />
