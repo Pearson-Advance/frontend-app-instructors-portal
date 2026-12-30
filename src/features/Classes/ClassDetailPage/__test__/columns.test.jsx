@@ -208,6 +208,29 @@ describe('getColumns (ClassDetailPage)', () => {
     fireEvent.click(component.getByTestId('droprown-action'));
 
     expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.getByText('Delete Enrollment')).toBeInTheDocument();
+  });
+
+  test('does NOT show DeleteEnrollment for a session class, even when privileged', () => {
+    const Cell = () => getColumns({ hasEnrollmentPrivilege: true, isSessionClass: true })[0].Cell({
+      row: {
+        original: {
+          classId: 'ccx-1',
+          userId: 'user123',
+          status: 'Active',
+          learnerEmail: 'testuser@example.com',
+        },
+      },
+    });
+
+    const component = renderWithProviders(<Cell />, {
+      preloadedState: mockStore,
+    });
+
+    fireEvent.click(component.getByTestId('droprown-action'));
+
+    expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.queryByText('Delete Enrollment')).not.toBeInTheDocument();
   });
 
   test('does NOT show DeleteEnrollment when expired', () => {
@@ -229,5 +252,6 @@ describe('getColumns (ClassDetailPage)', () => {
     fireEvent.click(component.getByTestId('droprown-action'));
 
     expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.queryByText('Delete Enrollment')).not.toBeInTheDocument();
   });
 });

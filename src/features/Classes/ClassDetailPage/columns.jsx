@@ -19,7 +19,7 @@ import { getConfig } from '@edx/frontend-platform';
 import { useInstitutionIdQueryParam } from 'hooks';
 import DeleteEnrollment from 'features/Main/DeleteEnrollment';
 
-const getColumns = ({ hasEnrollmentPrivilege = false } = {}) => [
+const getColumns = ({ hasEnrollmentPrivilege = false, isSessionClass = false } = {}) => [
   {
     Header: '',
     accessor: 'classId',
@@ -56,7 +56,7 @@ const getColumns = ({ hasEnrollmentPrivilege = false } = {}) => [
               View progress
             </Dropdown.Item>
             {
-              (hasEnrollmentPrivilege && status?.toLowerCase() !== 'expired') && (
+              (hasEnrollmentPrivilege && status?.toLowerCase() !== 'expired' && !isSessionClass) && (
                 <DeleteEnrollment studentEmail={learnerEmail} classId={classId} />
               )
             }
