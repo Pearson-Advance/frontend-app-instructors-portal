@@ -55,9 +55,12 @@ const ClassDetailPage = () => {
   const { hasEnrollmentPrivilege = enableEnrollmentPrivilege } = useSelector((state) => state.instructor.info);
 
   const enableDeleteEnrollment = getConfig()?.SHOW_INSTRUCTOR_FEATURES ? hasEnrollmentPrivilege : false;
+  const offeringRunId = classInfo?.offeringRunId;
+  const isSessionClass = Boolean(offeringRunId);
   const COLUMNS = useMemo(() => getColumns({
     hasEnrollmentPrivilege: enableDeleteEnrollment,
-  }), [enableDeleteEnrollment]);
+    isSessionClass,
+  }), [enableDeleteEnrollment, isSessionClass]);
 
   const [currentPage, setCurrentPage] = useState(initialPage);
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
@@ -99,8 +102,6 @@ const ClassDetailPage = () => {
     };
     dispatch(fetchAllClassesData(username, params));
   }, [username, classId, dispatch, institution]);
-
-  const offeringRunId = classInfo?.offeringRunId;
 
   useEffect(() => {
     setSessionName('');

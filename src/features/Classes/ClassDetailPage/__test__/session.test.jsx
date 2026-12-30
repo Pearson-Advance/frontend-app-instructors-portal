@@ -1,4 +1,5 @@
 import React from 'react';
+import { fireEvent } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 
 import { renderWithProviders } from 'test-utils';
@@ -47,10 +48,21 @@ jest.mock('@edx/frontend-platform', () => ({
     LEARNING_MICROFRONTEND_URL: 'http://localhost:2000',
     GRADEBOOK_MICROFRONTEND_URL: '',
     LMS_BASE_URL: '',
+    SHOW_INSTRUCTOR_FEATURES: true,
   })),
 }));
 
 const classId = 'ccx-v1:demo+demo1+2020+ccx@40';
+
+const student = {
+  learnerName: 'Test User',
+  learnerEmail: 'testuser@example.com',
+  classId,
+  userId: 'user123',
+  status: 'Active',
+  examReady: { status: 'NOT_STARTED', lastExamDate: null, eppDaysLeft: null },
+  completePercentage: 0,
+};
 
 const buildStore = (classInfo) => ({
   main: {
@@ -65,7 +77,7 @@ const buildStore = (classInfo) => ({
   },
   students: {
     table: {
-      status: RequestStatus.SUCCESS, data: [], count: 0, numPages: 1,
+      status: RequestStatus.SUCCESS, data: [student], count: 1, numPages: 1,
     },
   },
   instructor: {
@@ -129,5 +141,20 @@ describe('ClassDetailPage - Session', () => {
     const { getByText } = renderPage({ offeringRunId: null });
 
     expect(getByText('Invite student to enroll')).toBeInTheDocument();
+  });
+
+  test.each([
+    ['hides', 'belongs to a session', 7, false],
+    ['shows', 'has no session', null, true],
+  ])('%s Delete Enrollment when the class %s', (_action, _case, offeringRunId, isVisible) => {
+    // The programs flag only controls the session name, not the unenrollment.
+    useProgramsAccess.mockReturnValue(false);
+
+    const { getByTestId, getByText, queryAllByText } = renderPage({ offeringRunId });
+
+    fireEvent.click(getByTestId('droprown-action'));
+
+    expect(getByText('View progress')).toBeInTheDocument();
+    expect(queryAllByText('Delete Enrollment')).toHaveLength(isVisible ? 1 : 0);
   });
 });

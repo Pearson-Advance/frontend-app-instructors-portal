@@ -29,6 +29,7 @@ const getColumns = ({ hasEnrollmentPrivilege = false } = {}) => [
         classId,
         userId,
         learnerEmail,
+        offeringRunId,
       } = row.original;
 
       const progressPageLink = `${getConfig().LEARNING_MICROFRONTEND_URL}/course/${classId}/progress/${userId}`;
@@ -54,7 +55,7 @@ const getColumns = ({ hasEnrollmentPrivilege = false } = {}) => [
               View progress
             </Dropdown.Item>
             {
-              (hasEnrollmentPrivilege && status?.toLowerCase() !== 'expired') && (
+              (hasEnrollmentPrivilege && status?.toLowerCase() !== 'expired' && !offeringRunId) && (
                 <DeleteEnrollment studentEmail={learnerEmail} classId={classId} />
               )
             }

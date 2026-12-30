@@ -405,6 +405,7 @@ describe('getColumns', () => {
           userId: 'user123',
           status: 'Active',
           learnerEmail: 'testuser@example.com',
+          offeringRunId: null,
         },
       },
     });
@@ -421,6 +422,38 @@ describe('getColumns', () => {
     fireEvent.click(button);
 
     expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.getByText('Delete Enrollment')).toBeInTheDocument();
+  });
+
+  test('does not show DeleteEnrollment option when the class belongs to a session', () => {
+    const ActionColumn = () => getColumns({ hasEnrollmentPrivilege: true })[0].Cell({
+      row: {
+        values: {
+          classId: 'ccx-v1:demo+demo1+2020+ccx@3',
+        },
+        original: {
+          classId: 'ccx-v1:demo+demo1+2020+ccx@3',
+          userId: 'user123',
+          status: 'Active',
+          learnerEmail: 'testuser@example.com',
+          offeringRunId: 7,
+        },
+      },
+    });
+
+    const component = renderWithProviders(
+      <Route path="/students/" element={<ActionColumn />} />,
+      {
+        preloadedState: mockStore,
+        initialEntries: ['/students/'],
+      },
+    );
+
+    const button = component.getByTestId('droprown-action');
+    fireEvent.click(button);
+
+    expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.queryByText('Delete Enrollment')).not.toBeInTheDocument();
   });
 
   test('does not show DeleteEnrollment option when status is expired', () => {
@@ -450,6 +483,7 @@ describe('getColumns', () => {
     fireEvent.click(button);
 
     expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.queryByText('Delete Enrollment')).not.toBeInTheDocument();
   });
 
   test('does not show DeleteEnrollment option when hasEnrollmentPrivilege is false', () => {
@@ -479,5 +513,6 @@ describe('getColumns', () => {
     fireEvent.click(button);
 
     expect(component.getByText('View progress')).toBeInTheDocument();
+    expect(component.queryByText('Delete Enrollment')).not.toBeInTheDocument();
   });
 });
